@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Patch Changes
+
+- 4e37ad2: Recover unpublished versions when no changesets remain, use the actual package name for npm lookups and manual changesets, and support a bootstrap npm token before switching to trusted publishing.
+
 ## 0.2.0
 
 ### Minor Changes
