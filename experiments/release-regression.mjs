@@ -68,6 +68,7 @@ for (const job of ['release', 'instant-release']) {
         /NODE_AUTH_TOKEN: \$\{\{ secrets\.NPM_TOKEN \}\}/
       );
       assert.match(jobSource, /node-version: '22\.x'/);
+      assert.match(publishStep, /publish-to-npm\.mjs --should-pull/);
     }
   );
 }
@@ -178,12 +179,24 @@ it(
 );
 
 it(
-  'CLI recovers a version-only commit with no .changeset directory',
+  'CLI pulls the committed version before recovering without a .changeset directory',
   { timeout: 10000 },
   () => {
     const dir = mkdtempSync(join(tmpdir(), 'speech-release-'));
     try {
-      writeFileSync(join(dir, 'package.json'), JSON.stringify(packageJson));
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({ ...packageJson, version: '0.1.9' })
+      );
+      writeFileSync(
+        join(dir, 'git'),
+        `#!${process.execPath}
+const fs = require('node:fs');
+fs.writeFileSync('git-calls.json', JSON.stringify(process.argv.slice(2)));
+fs.writeFileSync('package.json', JSON.stringify(${JSON.stringify(packageJson)}));
+`,
+        { mode: 0o755 }
+      );
       // Stub only npm: execute the real entry point, argument handling and output writer.
       writeFileSync(
         join(dir, 'npm'),
@@ -209,6 +222,7 @@ if (args[0] === 'publish') {
           fileURLToPath(
             new URL('../scripts/publish-to-npm.mjs', import.meta.url)
           ),
+          '--should-pull',
         ],
         {
           cwd: dir,
@@ -222,6 +236,10 @@ if (args[0] === 'publish') {
         }
       );
       assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(
+        JSON.parse(readFileSync(join(dir, 'git-calls.json'), 'utf8')),
+        ['pull', '--ff-only', 'origin', 'main']
+      );
       const calls = readFileSync(join(dir, 'npm-calls.jsonl'), 'utf8')
         .trim()
         .split('\n')
