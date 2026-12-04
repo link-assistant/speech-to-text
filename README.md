@@ -204,6 +204,10 @@ pip install -e ".[dev]"
 pytest
 ```
 
+## Releases
+
+Maintainers: see [npm release and first-publish instructions](docs/releases.md).
+
 ## License
 
 Unlicense - Public Domain
